@@ -96,8 +96,6 @@ public:
     irr::f32 getStreamSpeed() const;
     bool getStreamOverride() const;
     irr::f32 getBrightnessScaling() const;
-    irr::f32 getGPSerrorLat() const;
-    irr::f32 getGPSerrorLong() const;
 
 private:
 
