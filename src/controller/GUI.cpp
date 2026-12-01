@@ -19,6 +19,8 @@
 #include "../Utilities.hpp"
 #include "../ScrollDial.h"
 
+#include <cmath>
+#include <cwchar>
 #include <iostream>
 #include <limits>
 #include <string>
@@ -661,16 +663,39 @@ irr::u32 GUIMain::getEditBoxMMSI() const {
     return mmsi;
 }
 
+// Parse a floating point value that may be followed by a directional suffix.
+// A space between the number and the suffix is allowed (e.g. "1.1 N"). A letter
+// in 'positive' leaves the value as typed; a letter in 'negative' negates it;
+// with no suffix the value is returned unchanged (so "-1.1" stays -1.1).
+static irr::f32 parseFloatWithDirection(const irr::core::stringw& text,
+                                        const wchar_t* positive,
+                                        const wchar_t* negative) {
+    wchar_t* endPtr = 0;
+    irr::f32 value = wcstof(text.c_str(), &endPtr); //TODO: Check portability
+
+    // Skip any whitespace between the number and the optional suffix.
+    while (*endPtr == L' ' || *endPtr == L'\t')
+        ++endPtr;
+
+    // A 'positive' suffix (or none) leaves the value as typed; a 'negative'
+    // suffix negates it. wcschr also matches the string's null terminator, but
+    // that case falls through the 'positive' no-op, so a typed sign is kept.
+    if (wcschr(positive, *endPtr))
+        ; // positive suffix (or no suffix, as the null string is also caught here): keep the value as typed
+    else if (wcschr(negative, *endPtr))
+        value = -value;
+
+    return value;
+}
+
 irr::f32 GUIMain::getEditBoxGPSErrorLat() const {
-    wchar_t* endPtr;
-    irr::f32 gpsErrorLat = wcstof(gpsErrorLatEdit->getText(), &endPtr); //TODO: Check portability
-    return gpsErrorLat;
+    // 'N' = positive (northerly), 'S' = negative (southerly).
+    return parseFloatWithDirection(gpsErrorLatEdit->getText(), L"N", L"S");
 }
 
 irr::f32 GUIMain::getEditBoxGPSErrorLong() const {
-    wchar_t* endPtr;
-    irr::f32 gpsErrorLong = wcstof(gpsErrorLongEdit->getText(), &endPtr); //TODO: Check portability
-    return gpsErrorLong;
+    // 'E' = positive (easterly); 'W' (West) or 'O' (Ost, French) = negative (westerly).
+    return parseFloatWithDirection(gpsErrorLongEdit->getText(), L"E", L"WO");
 }
 
 int GUIMain::getSelectedShip() const {
