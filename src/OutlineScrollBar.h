@@ -69,28 +69,16 @@ namespace gui
 		//! gets the position of the secondary indicator
 		virtual s32 getSecondary() const;
 
+		//! sets colored background zones; thresholds[i] is the start of zone i, color[i] is its color
+		void setColorZones(core::array<s32> thresholds, core::array<video::SColor> colors);
+
 		//! updates the rectangle
-		virtual void updateAbsolutePosition();
+	        virtual void updateAbsolutePosition();
 
-		//! Sets whether to draw a background color (EGDC_SCROLLBAR)
-		/** Ignored */
-		virtual void setDrawBackground(bool draw);
-
-		//! Checks if a background is drawn
-		/** Ignored */
-		virtual bool isDrawBackgroundEnabled() const;
-
-		//! Access the up (vertical) or left (horizontal) button
-		virtual IGUIButton* getUpLeftButton() const;
-
-		//! Access the right (vertical) or down (horizontal) button
-		virtual IGUIButton* getDownRightButton() const;
-
-		//! Writes attributes of the element.
-		//virtual void serializeAttributes(io::IAttributes* out, io::SAttributeReadWriteOptions* options) const;
-
-		//! Reads attributes of the element
-		//virtual void deserializeAttributes(io::IAttributes* in, io::SAttributeReadWriteOptions* options);
+	        void setDrawBackground(bool){};
+  	        bool isDrawBackgroundEnabled() const {return false;};
+	        IGUIButton* getUpLeftButton() const {return NULL;};
+	        IGUIButton* getDownRightButton() const {return NULL;};
 
 	private:
 
@@ -124,6 +112,9 @@ namespace gui
 		core::array<s32> shortTicMarks;
 		core::array<s32> longTicMarks;
 		core::array<s32> ticIndicators;
+
+		core::array<s32> colorZoneThresholds;
+		core::array<video::SColor> colorZoneColors;
 
 		f32 range () const { return (f32) ( Max - Min ); }
 	};

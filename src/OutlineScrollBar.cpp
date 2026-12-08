@@ -224,21 +224,66 @@ void OutlineScrollBar::draw()
 	SliderRect = AbsoluteRect;
 
 	// draws the background
-	//skin->draw2DRectangle(this, skin->getColor(EGDC_SCROLLBAR), SliderRect, &AbsoluteClippingRect);
-	//Environment->getVideoDriver()->draw2DRectangle(video::SColor(255,128,128,128),SliderRect,&AbsoluteClippingRect);
-	
-	Environment->getVideoDriver()->draw2DRectangle(video::SColor(skinAlpha/4,255,255,255),SliderRect); //Todo: Think about clipping (find smaller of AbsoluteClippingRect and SliderRect?)
-	
-	Environment->getVideoDriver()->draw2DRectangleOutline(SliderRect,video::SColor(skinAlpha,0,0,0)); //Todo: Think about clipping (find smaller of AbsoluteClippingRect and SliderRect?)
+	Environment->getVideoDriver()->draw2DRectangle(video::SColor(skinAlpha/4,255,255,255),SliderRect);
+
+	// draw color zones
+	if(colorZoneColors.size() > 0 && colorZoneThresholds.size() == colorZoneColors.size())
+	  {
+		float f = Horizontal ? RelativeRect.getWidth() / range() : RelativeRect.getHeight() / range();
+
+		for(unsigned int i = 0; i < colorZoneColors.size(); i++)
+		  {
+			int pixStart = (int)((colorZoneThresholds[i] - Min) * f);
+
+			int pixEnd   = (i + 1 < colorZoneThresholds.size()) ? (int)((colorZoneThresholds[i + 1] - Min) * f) : (Horizontal ? RelativeRect.getWidth() : RelativeRect.getHeight());
+			
+			core::rect<int> zoneRect;
+
+			if(Horizontal)
+			  {
+			    zoneRect = core::rect<int>(AbsoluteRect.UpperLeftCorner.X + pixStart, AbsoluteRect.UpperLeftCorner.Y, AbsoluteRect.UpperLeftCorner.X + pixEnd, AbsoluteRect.LowerRightCorner.Y);
+			  }
+			else
+			  {
+			    zoneRect = core::rect<int>(AbsoluteRect.UpperLeftCorner.X, AbsoluteRect.UpperLeftCorner.Y + pixStart, AbsoluteRect.LowerRightCorner.X, AbsoluteRect.UpperLeftCorner.Y + pixEnd);
+			  }
+			
+			Environment->getVideoDriver()->draw2DRectangle(colorZoneColors[i], zoneRect);
+		  }
+	  }
+
+	Environment->getVideoDriver()->draw2DRectangleOutline(SliderRect,video::SColor(skinAlpha,0,0,0));
 
 	if ( core::isnotzero ( range() ) )
 	{
+		// recalculate slider line
 		core::vector2d<s32> startPoint;
 		core::vector2d<s32> endPoint;
-        if (Secondary) {
+		if (Horizontal)
+		{
+			//Slider line
+            startPoint.X = AbsoluteRect.UpperLeftCorner.X + DrawPos;
+            endPoint.X = startPoint.X;
+            startPoint.Y = AbsoluteRect.UpperLeftCorner.Y;
+            endPoint.Y = AbsoluteRect.LowerRightCorner.Y;
+		}
+		else
+		{
+			startPoint.Y = AbsoluteRect.UpperLeftCorner.Y + DrawPos;
+            endPoint.Y = startPoint.Y;
+            startPoint.X = AbsoluteRect.UpperLeftCorner.X;
+            endPoint.X = AbsoluteRect.LowerRightCorner.X;
+		}
+
+		Environment->getVideoDriver()->draw2DLine(startPoint,endPoint,video::SColor(skinAlpha,192,64,64));
+
+
+		if (Secondary) {
             //Start secondary line
-            if (core::isnotzero(range())) {
+            if ( core::isnotzero ( range() ) ) {
                 // recalculate slider line
+                core::vector2d<s32> startPoint;
+                core::vector2d<s32> endPoint;
                 if (Horizontal)
                 {
                     //Slider line
@@ -255,29 +300,10 @@ void OutlineScrollBar::draw()
                     endPoint.X = AbsoluteRect.LowerRightCorner.X;
                 }
 
-                Environment->getVideoDriver()->draw2DLine(startPoint, endPoint, video::SColor(skinAlpha, 192, 64, 64));
+                Environment->getVideoDriver()->draw2DLine(startPoint,endPoint,video::SColor(skinAlpha,64,64,64));
             }
             //End secondary line
-        }
-        
-		// recalculate slider line
-		if (Horizontal)
-		{
-			//Slider line
-            startPoint.X = AbsoluteRect.UpperLeftCorner.X + DrawPos;
-            endPoint.X = startPoint.X;
-            startPoint.Y = AbsoluteRect.UpperLeftCorner.Y;
-            endPoint.Y = AbsoluteRect.LowerRightCorner.Y;
 		}
-		else
-		{
-			startPoint.Y = AbsoluteRect.UpperLeftCorner.Y + DrawPos;
-            endPoint.Y = startPoint.Y;
-            startPoint.X = AbsoluteRect.UpperLeftCorner.X;
-            endPoint.X = AbsoluteRect.LowerRightCorner.X;
-        }
-
-        Environment->getVideoDriver()->draw2DLine(startPoint,endPoint,video::SColor(skinAlpha,192,0,0));
 
 		//draw tic marks
 		for (unsigned int i = 0; i<shortTicMarks.size();i++) {
@@ -345,6 +371,12 @@ void OutlineScrollBar::draw()
 	//IGUIElement::draw();
 }
 
+
+void OutlineScrollBar::setColorZones(core::array<s32> thresholds, core::array<video::SColor> colors)
+{
+	colorZoneThresholds = thresholds;
+	colorZoneColors = colors;
+}
 
 void OutlineScrollBar::updateAbsolutePosition()
 {
@@ -492,34 +524,6 @@ s32 OutlineScrollBar::getPos() const
 s32 OutlineScrollBar::getSecondary() const
 {
 	return PosSecondary;
-}
-
-//! Sets whether to draw a background color (EGDC_SCROLLBAR)
-/** Ignored */
-void OutlineScrollBar::setDrawBackground(bool draw)
-{
-
-}
-
-//! Checks if a background is drawn
-/** Ignored */
-bool OutlineScrollBar::isDrawBackgroundEnabled() const
-{
-	return false;
-}
-
-//! Access the up (vertical) or left (horizontal) button
-/** \return null, as no button exists for this type of scroll bar */
-IGUIButton* OutlineScrollBar::getUpLeftButton() const
-{
-	return 0;
-}
-
-//! Access the right (vertical) or down (horizontal) button
-/** \return null, as no button exists for this type of scroll bar */
-IGUIButton* OutlineScrollBar::getDownRightButton() const
-{
-	return 0;
 }
 
 /*
